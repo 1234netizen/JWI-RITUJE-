@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#E53935" />
+  <meta name="description" content="JWI RITUJE by Iconic Innovations — Real-time Kinyarwanda & multi-language live speech-to-text captions for Deaf and hard-of-hearing users." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JWI RITUJE" />
+  <title>JWI RITUJE — Live Captions by Iconic Innovations</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-2: #222630;
+      --text: #f5f7fa;
+      --muted: #9aa3b2;
+      --accent: #e53935;
+      --accent-hover: #f44336;
+      --success: #16a34a;
+      --border: #2a2f3a;
+      --caption-size: 2rem;
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #eef1f5;
+      --text: #111827;
+      --muted: #4b5563;
+      --accent: #dc2626;
+      --accent-hover: #b91c1c;
+      --border: #d1d5db;
+    }
+
+    [data-theme="high-contrast"] {
+      --bg: #000000;
+      --surface: #0a0a0a;
+      --surface-2: #1a1a1a;
+      --text: #ffe600;
+      --muted: #ffd000;
+      --accent: #ffe600;
+      --accent-hover: #fff176;
+      --border: #ffe600;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* Overlay / Chroma-Key Modes */
+    body.overlay-mode header,
+    body.overlay-mode footer,
+    body.overlay-mode .controls-bar,
+    body.overlay-mode .lang-pills,
+    body.overlay-mode #installBanner { display: none !important; }
+
+    body.overlay-mode main {
+      padding: 0;
+      justify-content: flex-end;
+      min-height: 100vh;
+    }
+    body.overlay-mode.overlay-top main { justify-content: flex-start; }
+
+    body.overlay-mode .caption-stage {
+      border-radius: 0;
+      border: none;
+      max-height: 36vh;
+      min-height: auto;
+      padding: 18px 28px;
+      margin: 0;
+      background: rgba(0, 0, 0, 0.78);
+    }
+    body.overlay-mode.chroma-green { background: #00ff00 !important; }
+    body.overlay-mode.chroma-blue { background: #0000ff !important; }
+    body.overlay-mode.chroma-black { background: #000000 !important; }
+    body.overlay-mode.no-box .caption-stage { background: transparent !important; text-shadow: 0 2px 8px #000, 0 0 4px #000; }
+
+    #overlayExitBar {
+      display: none;
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 999;
+      gap: 8px;
+    }
+    body.overlay-mode #overlayExitBar { display: flex; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--accent); color: #fff;
+      font-weight: 800; font-size: 1rem;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    [data-theme="high-contrast"] .logo { color: #000; }
+    .brand h1 { font-size: 1.15rem; letter-spacing: 0.5px; line-height: 1.1; }
+    .brand small { color: var(--muted); font-size: 0.75rem; display: block; }
+    .badge {
+      font-size: 0.65rem; font-weight: 700; padding: 2px 6px;
+      border-radius: 6px; background: var(--accent); color: #fff;
+      margin-left: 6px; vertical-align: middle;
+    }
+    [data-theme="high-contrast"] .badge { color: #000; }
+
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 11px;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.9; }
+    button.primary {
+      background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600;
+    }
+    [data-theme="high-contrast"] button.primary { color: #000; }
+    button.success {
+      background: var(--success); color: #fff; border-color: var(--success); font-weight: 600;
+    }
+    button.active {
+      outline: 2px solid var(--accent);
+      font-weight: 700;
+    }
+
+    #installBanner {
+      display: none;
+      margin: 10px 16px 0;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    main {
+      flex: 1;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .lang-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .status-dot {
+      display: inline-block; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--muted); margin-right: 6px;
+    }
+    .status-dot.live { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+
+    .caption-stage {
+      flex: 1;
+      min-height: 300px;
+      max-height: 60vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      line-height: 1.45;
+      scroll-behavior: smooth;
+    }
+    .caption-text {
+      font-size: var(--caption-size);
+      font-weight: 600;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .caption-line { margin-bottom: 0.55em; }
+    .caption-interim { color: var(--muted); font-style: italic; }
+    .caption-placeholder {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 10px;
+      font-size: 1.15rem;
+    }
+    .caption-placeholder strong { display: block; color: var(--text); font-size: 1.4rem; margin-bottom: 8px; }
+
+    .controls-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    footer {
+      text-align: center;
+      padding: 12px 16px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 540px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+    .modal h2 { font-size: 1.15rem; margin-bottom: 12px; }
+    .modal p, .modal li { font-size: 0.9rem; color: var(--muted); line-height: 1.5; margin-bottom: 8px; }
+    .modal ul { padding-left: 18px; margin-bottom: 12px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; }
+    .field input, .field select { width: 100%; cursor: text; }
+  </style>
+</head>
+<body>
+
+  <div id="overlayExitBar">
+    <button onclick="cycleChroma()">BG: Chroma</button>
+    <button onclick="toggleOverlayPos()">Top/Bottom</button>
+    <button onclick="document.body.classList.toggle('no-box')">Box On/Off</button>
+    <button class="primary" onclick="toggleOverlay()">Exit Overlay (Esc)</button>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="logo">JR</div>
+      <div>
+        <h1>JWI RITUJE <span class="badge">PWA</span></h1>
+        <small>by Iconic Innovations &bull; <span id="statusText"><span class="status-dot" id="statusDot"></span>Ready</span></small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="success" id="installBtn" onclick="triggerInstall()">&#x2B07; Install App</button>
+      <button onclick="changeFont(-0.2)">A-</button>
+      <button onclick="resetFont()">A</button>
+      <button onclick="changeFont(0.2)">A+</button>
+      <select id="themeSelect" onchange="setTheme(this.value)" title="Theme">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+        <option value="high-contrast">Yellow/Black</option>
+      </select>
+      <button onclick="toggleOverlay()" title="Stage Overlay Mode (O)">Overlay</button>
+      <button onclick="openModal('guideModal')" title="How to Use">?</button>
+      <button onclick="openModal('settingsModal')" title="Settings / API">&#9881;</button>
+    </div>
+  </header>
+
+  <div id="installBanner">
+    <div>
+      <strong>Install JWI RITUJE on your device</strong>
+      <div style="font-size:0.82rem; color:var(--muted);">Use Chrome menu (&#8942;) &rarr; <b>Install app</b> or <b>Add to Home screen</b>.</div>
+    </div>
+    <div class="btn-group">
+      <button class="success" onclick="triggerInstall()">Install Now</button>
+      <button onclick="document.getElementById('installBanner').style.display='none'">Later</button>
+    </div>
+  </div>
+
+  <main>
+    <div class="lang-pills">
+      <button class="pill active" data-lang="rw-RW" onclick="selectLang('rw-RW', this)">RW &mdash; Kinyarwanda</button>
+      <button class="pill" data-lang="en-US" onclick="selectLang('en-US', this)">EN &mdash; English</button>
+      <button class="pill" data-lang="fr-FR" onclick="selectLang('fr-FR', this)">FR &mdash; Fran&ccedil;ais</button>
+      <button class="pill" data-lang="sw-TZ" onclick="selectLang('sw-TZ', this)">SW &mdash; Kiswahili</button>
+      <button class="pill" data-lang="auto" onclick="selectLang('auto', this)">Auto / Mixed</button>
+    </div>
+
+    <div class="caption-stage" id="captionStage">
+      <div class="caption-text" id="captionOutput">
+        <div class="caption-placeholder" id="placeholder">
+          <strong>Kanda &ldquo;Tangira&rdquo; utangire</strong>
+          Press <b>Start / Tangira</b> to begin live captions, or click <b>Demo</b> to preview Kinyarwanda &amp; mixed-language captions.
+        </div>
+      </div>
+      <div class="caption-text caption-interim" id="interimOutput"></div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="btn-group">
+        <button class="primary" id="startBtn" onclick="toggleListening()">&#127908; Start / Tangira</button>
+        <button id="demoBtn" onclick="toggleDemo()">&#9654; Demo</button>
+        <button onclick="toggleFullscreen()">&#x26F6; Fullscreen</button>
+      </div>
+      <div class="btn-group">
+        <button onclick="openPopout()">Pop-Out</button>
+        <button onclick="copyTranscript()">Copy</button>
+        <button onclick="downloadTranscript()">Download .txt</button>
+        <button onclick="clearTranscript()">Clear</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <strong>JWI RITUJE</strong> &mdash; Accessible Live Speech-to-Text by <strong>Iconic Innovations</strong>
+  </footer>
+
+  <!-- Guide Modal -->
+  <div class="modal-backdrop" id="guideModal" onclick="if(event.target===this)closeModal('guideModal')">
+    <div class="modal">
+      <h2>How to Use JWI RITUJE</h2>
+      <ul>
+        <li><b>Start / Tangira (Space):</b> Starts or pauses live microphone transcription.</li>
+        <li><b>Languages:</b> Switch quickly between Kinyarwanda, English, French, Kiswahili, or <b>Auto / Mixed</b> while speaking.</li>
+        <li><b>Stage / Overlay Mode (O):</b> Turns the screen into a clean caption bar with Green Screen (<code>#00FF00</code>), Blue Screen (<code>#0000FF</code>), or solid/transparent backgrounds for OBS, ProPresenter, EasyWorship, or Web Psalm.</li>
+        <li><b>Pop-Out Window:</b> Opens a small floating window you can place beside Google Slides or PowerPoint.</li>
+        <li><b>Shortcuts:</b> <code>Space</code> Start/Stop &bull; <code>O</code> Overlay &bull; <code>F</code> Fullscreen &bull; <code>Esc</code> Exit Overlay.</li>
+      </ul>
+      <button class="primary" onclick="closeModal('guideModal')">Close</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal" onclick="if(event.target===this)closeModal('settingsModal')">
+    <div class="modal">
+      <h2>Settings &amp; Backend API</h2>
+      <p>Connect your own Python FastAPI/WebSocket server running <code>badrex/w2v-bert-2.0-kinyarwanda-asr</code> or <code>whisper-large-v3-turbo</code> for even stronger Kinyarwanda &amp; code-switching accuracy.</p>
+      <div class="field">
+        <label for="primaryLang">Primary Language (Auto/Mixed mode)</label>
+        <select id="primaryLang">
+          <option value="rw-RW">Kinyarwanda (rw-RW)</option>
+          <option value="en-US">English (en-US)</option>
+          <option value="fr-FR">French (fr-FR)</option>
+          <option value="sw-TZ">Kiswahili (sw-TZ)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="wsUrl">Custom WebSocket ASR URL (optional)</label>
+        <input type="text" id="wsUrl" placeholder="wss://your-server.example/ws/transcribe" />
+      </div>
+      <div class="btn-group">
+        <button class="primary" onclick="saveSettings()">Save</button>
+        <button onclick="closeModal('settingsModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- PWA Manifest & Service Worker (inline) ---
+    const manifest = {
+      name: "JWI RITUJE — Live Captions",
+      short_name: "JWI RITUJE",
+      description: "Real-time Kinyarwanda & multi-language captions by Iconic Innovations",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0f1115",
+      theme_color: "#E53935",
+      icons: [{
+        src: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#E53935"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-weight="bold" font-size="84">JR</text></svg>'),
+        sizes: "192x192",
+        type: "image/svg+xml",
+        purpose: "any maskable"
+      }]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+    const manifestLink = document.createElement("link");
+    manifestLink.rel = "manifest";
+    manifestLink.href = URL.createObjectURL(manifestBlob);
+    document.head.appendChild(manifestLink);
+
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById("installBanner").style.display = "flex";
+    });
+    async function triggerInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        document.getElementById("installBanner").style.display = "none";
+      } else {
+        alert("Open this page in Google Chrome, tap the three dots (⋮), and select 'Install app' or 'Add to Home screen'.");
+      }
+    }
+
+    // --- State ---
+    let isListening = false;
+    let demoTimer = null;
+    let currentLang = "rw-RW";
+    let recognition = null;
+    let fontSizeRem = 2;
+    let chromaIndex = 0;
+    const chromaClasses = ["", "chroma-black", "chroma-green", "chroma-blue"];
+    let popoutWin = null;
+    let transcriptLines = [];
+
+    const captionOutput = document.getElementById("captionOutput");
+    const interimOutput = document.getElementById("interimOutput");
+    const placeholder = document.getElementById("placeholder");
+    const stage = document.getElementById("captionStage");
+
+    function setStatus(text, live = false) {
+      document.getElementById("statusText").innerHTML =
+        `<span class="status-dot ${live ? "live" : ""}"></span>${text}`;
+    }
+
+    function appendLine(text) {
+      if (!text.trim()) return;
+      if (placeholder) placeholder.style.display = "none";
+      transcriptLines.push(text.trim());
+      const div = document.createElement("div");
+      div.className = "caption-line";
+      div.textContent = text.trim();
+      captionOutput.appendChild(div);
+      stage.scrollTop = stage.scrollHeight;
+      if (popoutWin && !popoutWin.closed) {
+        const pDiv = popoutWin.document.getElementById("popText");
+        if (pDiv) pDiv.textContent = text.trim();
+      }
+    }
+
+    function selectLang(lang, el) {
+      currentLang = lang;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      if (el) el.classList.add("active");
+      if (isListening) {
+        stopListening();
+        startListening();
+      }
+    }
+
+    function initRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        alert("Speech recognition is not supported in this browser. Try Google Chrome or click Demo.");
+        return null;
+      }
+      const r = new SR();
+      r.continuous = true;
+      r.interimResults = true;
+      r.lang = currentLang === "auto"
+        ? (localStorage.getItem("jwi_primary_lang") || "rw-RW")
+        : currentLang;
+
+      r.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const text = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            appendLine(text);
+          } else {
+            interim += text;
+          }
+        }
+        interimOutput.textContent = interim;
+        stage.scrollTop = stage.scrollHeight;
+      };
+      r.onerror = (e) => {
+        setStatus("Error: " + e.error, false);
+      };
+      r.onend = () => {
+        if (isListening) {
+          try { r.start(); } catch (_) {}
+        }
+      };
+      return r;
+    }
+
+    function startListening() {
+      stopDemo();
+      recognition = initRecognition();
+      if (!recognition) return;
+      isListening = true;
+      try { recognition.start(); } catch (_) {}
+      document.getElementById("startBtn").textContent = "⏹ Stop / Hagarara";
+      setStatus("Listening (" + currentLang + ")", true);
+    }
+
+    function stopListening() {
+      isListening = false;
+      if (recognition) {
+        try { recognition.stop(); } catch (_) {}
+        recognition = null;
+      }
+      interimOutput.textContent = "";
+      document.getElementById("startBtn").textContent = "🎤 Start / Tangira";
+      setStatus("Ready", false);
+    }
+
+    function toggleListening() {
+      if (isListening) stopListening();
+      else startListening();
+    }
+
+    // --- Demo Mode ---
+    const demoPhrases = [
+      "Muraho neza! Mwese mwahawe ikaze muri iyi nama.",
+      "Uyu munsi turaganira ku buryo ikoranabuhanga rifasha abafite ubumuga bwo kutumva.",
+      "When we mix Kinyarwanda and English, JWI RITUJE helps everyone follow along.",
+      "Buri wese afite uburenganzira bwo kumva no gusoma amakuru ku gihe.",
+      "Merci beaucoup et thank you for being part of Iconic Innovations!"
+    ];
+    let demoIdx = 0;
+
+    function toggleDemo() {
+      if (demoTimer) { stopDemo(); return; }
+      stopListening();
+      document.getElementById("demoBtn").textContent = "⏹ Stop Demo";
+      setStatus("Demo Mode", true);
+      appendLine(demoPhrases[demoIdx % demoPhrases.length]);
+      demoIdx++;
+      demoTimer = setInterval(() => {
+        appendLine(demoPhrases[demoIdx % demoPhrases.length]);
+        demoIdx++;
+      }, 2800);
+    }
+
+    function stopDemo() {
+      if (demoTimer) {
+        clearInterval(demoTimer);
+        demoTimer = null;
+        document.getElementById("demoBtn").textContent = "▶ Demo";
+        setStatus("Ready", false);
+      }
+    }
+
+    // --- Controls ---
+    function changeFont(delta) {
+      fontSizeRem = Math.min(4.5, Math.max(1.0, +(fontSizeRem + delta).toFixed(2)));
+      document.documentElement.style.setProperty("--caption-size", fontSizeRem + "rem");
+    }
+    function resetFont() {
+      fontSizeRem = 2;
+      document.documentElement.style.setProperty("--caption-size", "2rem");
+    }
+    function setTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+    function toggleOverlay() {
+      document.body.classList.toggle("overlay-mode");
+    }
+    function toggleOverlayPos() {
+      document.body.classList.toggle("overlay-top");
+    }
+    function cycleChroma() {
+      document.body.classList.remove("chroma-black", "chroma-green", "chroma-blue");
+      chromaIndex = (chromaIndex + 1) % chromaClasses.length;
+      if (chromaClasses[chromaIndex]) document.body.classList.add(chromaClasses[chromaIndex]);
+    }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+    function clearTranscript() {
+      transcriptLines = [];
+      captionOutput.innerHTML = "";
+      if (placeholder) {
+        captionOutput.appendChild(placeholder);
+        placeholder.style.display = "block";
+      }
+      interimOutput.textContent = "";
+    }
+    function copyTranscript() {
+      navigator.clipboard?.writeText(transcriptLines.join("\n"));
+      setStatus("Copied!", false);
+      setTimeout(() => setStatus(isListening ? "Listening" : "Ready", isListening), 1500);
+    }
+    function downloadTranscript() {
+      const blob = new Blob([transcriptLines.join("\n")], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "jwi-rituje-transcript.txt";
+      a.click();
+    }
+    function openPopout() {
+      popoutWin = window.open("", "JWI_RITUJE_POPOUT", "width=760,height=160");
+      if (!popoutWin) return;
+      popoutWin.document.write(`
+        <!DOCTYPE html><html><head><title>JWI RITUJE — Live Caption</title>
+        <style>body{margin:0;background:#000;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;padding:12px 20px;box-sizing:border-box;text-align:center;}
+        #popText{font-size:1.8rem;font-weight:700;line-height:1.3;}</style></head>
+        <body><div id="popText">JWI RITUJE — Ready</div></body></html>
+      `);
+      popoutWin.document.close();
+    }
+
+    // --- Modals & Settings ---
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function saveSettings() {
+      localStorage.setItem("jwi_primary_lang", document.getElementById("primaryLang").value);
+      localStorage.setItem("jwi_ws_url", document.getElementById("wsUrl").value.trim());
+      closeModal("settingsModal");
+    }
+
+    // --- Keyboard Shortcuts ---
+    document.addEventListener("keydown", (e) => {
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+      if (e.code === "Space") { e.preventDefault(); toggleListening(); }
+      else if (e.key.toLowerCase() === "o") toggleOverlay();
+      else if (e.key.toLowerCase() === "f") toggleFullscreen();
+      else if (e.key === "Escape") document.body.classList.remove("overlay-mode");
+    });
+  </script>
+</body>
+</html>
